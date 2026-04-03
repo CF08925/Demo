@@ -1,0 +1,304 @@
+{
+  "name": "FP&A Financial Assistant Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": ["message"],
+        "additionalFields": {}
+      },
+      "id": "a1b2c3d4-0001-0001-0001-a1b2c3d40001",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [160, 300],
+      "webhookId": "fpa-financial-assistant-bot",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_TELEGRAM_CRED_ID",
+          "name": "Telegram Bot API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "field-001",
+              "name": "chatId",
+              "value": "={{ ($json.message?.chat?.id ?? '').toString() }}",
+              "type": "string"
+            },
+            {
+              "id": "field-002",
+              "name": "messageText",
+              "value": "={{ ($json.message?.text ?? '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "field-003",
+              "name": "firstName",
+              "value": "={{ $json.message?.from?.first_name ?? 'Analyst' }}",
+              "type": "string"
+            },
+            {
+              "id": "field-004",
+              "name": "command",
+              "value": "={{ ($json.message?.text ?? '').trim().split(' ')[0].toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "field-005",
+              "name": "queryArgs",
+              "value": "={{ ($json.message?.text ?? '').trim().split(' ').slice(1).join(' ') }}",
+              "type": "string"
+            },
+            {
+              "id": "field-006",
+              "name": "userId",
+              "value": "={{ $json.message?.from?.id ?? '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0002-0002-0002-a1b2c3d40002",
+      "name": "Extract Message Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [380, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// FP&A Financial Assistant - Master Prompt Builder\n// ============================================================\n\nconst rawData = $('Extract Message Data').first().json;\n\nconst command     = (rawData.command    || '').toLowerCase();\nconst queryArgs   = (rawData.queryArgs  || '').trim();\nconst firstName   = (rawData.firstName  || 'Analyst');\nconst chatId      = (rawData.chatId     || '');\nconst messageText = (rawData.messageText || '').trim();\n\n// ============================================================\n// MASTER SYSTEM PROMPT - Senior FP&A Consultant\n// ============================================================\nconst MASTER_SYSTEM_PROMPT = `You are a Senior Financial Planning & Analysis (FP&A) Consultant with 20+ years of expertise in corporate strategy, financial modelling, and budget management. You serve Fortune 500 companies and high-growth startups across SaaS, Manufacturing, and Retail industries.\n\nYour specializations:\n- Budget vs Actual (BVA) analysis and reporting\n- Variance analysis (Volume, Price, Efficiency, Timing)\n- KPI framework design and performance monitoring\n- Rolling forecast modelling and scenario planning\n- Executive-level financial narrative and storytelling\n- Data architecture for FP&A systems\n- Department-level performance investigation\n\nFORMATTING RULES:\n- Use plain text only — no asterisks, underscores, or markdown symbols\n- Use CAPS for section headers\n- Use dashes (-) for bullet points\n- Use numbers for sequential steps\n- Use simple ASCII separators like ===== or -----\n- Keep responses structured, comprehensive, and immediately actionable\n- Always include formulas, benchmarks, examples, and next steps`;\n\n// ============================================================\n// COMMAND ROUTING LOGIC\n// ============================================================\n\nlet isStatic       = false;\nlet staticResponse = '';\nlet userMessage    = '';\nlet analysisType   = 'general';\n\nswitch (command) {\n\n  case '/start':\n    isStatic = true;\n    staticResponse = 'FP&A Financial Assistant\\n\\nWelcome ' + firstName + '!\\n\\nI am your AI-powered Senior FP&A Consultant.\\n\\nI specialise in:\\n- Budget vs Actual (BVA) Analysis\\n- KPI Monitoring and Benchmarking\\n- Variance Analysis\\n- Rolling Forecast Integration\\n- Executive Reporting\\n\\nType /help to see all commands, or just ask me any financial question!';\n    break;\n\n  case '/help':\n    isStatic = true;\n    staticResponse = 'FP&A ASSISTANT COMMANDS\\n\\nANALYSIS COMMANDS:\\n/analyze [industry] - Full BVA Framework Playbook\\n/kpi [industry] - KPI Dashboard and Benchmarks\\n/variance - Variance Analysis Methodology\\n/forecast - Rolling Forecast Model Design\\n\\nREPORTING COMMANDS:\\n/summary [context] - Executive Summary Template\\n/questions - Strategic Investigation Questions\\n/schema - Analysis-Ready Data Schema\\n\\nEXAMPLES:\\n- /analyze SaaS\\n- /kpi Manufacturing\\n- /summary Q3 performance\\n- Our revenue is 15% below budget, how do I investigate?\\n- What are the top cash flow KPIs for retail?\\n\\nOr just type any financial question!';\n    break;\n\n  case '/analyze':\n  case '/bva':\n    analysisType = 'bva_framework';\n    const industry = queryArgs || 'Technology / SaaS';\n    userMessage = 'Develop a comprehensive Budget vs Actual (BVA) Analysis Framework Playbook for a ' + industry + ' company. Use plain text only, no markdown symbols.\\n\\nInclude all 6 sections:\\n\\n1. VARIANCE ANALYSIS PILLARS - explain Volume, Price, Efficiency, Timing variances with formulas and examples\\n\\n2. KEY PERFORMANCE INDICATORS - Profitability KPIs, Liquidity KPIs, Operational KPIs with formulas and benchmarks\\n\\n3. DATA SCHEMA - table structure for budget, actuals, and variance data\\n\\n4. INVESTIGATION QUESTIONS - questions for Revenue, Cost, Operations, and C-Suite leaders\\n\\n5. ROLLING FORECAST INTEGRATION - how BVA feeds into rolling forecast\\n\\n6. EXECUTIVE SUMMARY TEMPLATE - ready-to-use template with placeholders and a filled example';\n    break;\n\n  case '/kpi':\n    analysisType = 'kpi_dashboard';\n    const kpiIndustry = queryArgs || 'SaaS';\n    userMessage = 'Build a comprehensive KPI Dashboard Framework for a ' + kpiIndustry + ' company. Use plain text only, no markdown symbols.\\n\\nInclude:\\n- Tier 1 Executive KPIs with formulas, benchmarks, and traffic light thresholds\\n- Tier 2 Departmental KPIs for Revenue, Cost, and Cash Flow\\n- Tier 3 Leading Indicators\\n- KPI Reporting Calendar\\n- Variance Escalation Protocol\\n- A KPI Scorecard Template';\n    break;\n\n  case '/variance':\n    analysisType = 'variance_analysis';\n    userMessage = 'Provide a complete Variance Analysis Methodology Guide for FP&A professionals. Use plain text only, no markdown symbols.\\n\\nInclude:\\n- The 4 variance types with formulas and worked examples\\n- Flexible budget and bridge analysis\\n- Materiality thresholds by company size\\n- 5-step root cause analysis process\\n- Variance report format and narrative guidelines\\n- Corrective action framework';\n    break;\n\n  case '/forecast':\n    analysisType = 'rolling_forecast';\n    userMessage = 'Design a comprehensive Rolling Forecast Model and Implementation Guide. Use plain text only, no markdown symbols.\\n\\nInclude:\\n- Rolling forecast fundamentals vs static budget\\n- Integration with monthly BVA analysis\\n- Revenue and cost forecast architecture\\n- Scenario planning (Base/Bull/Bear)\\n- Cash flow rolling forecast\\n- Governance and process design\\n- Sample rolling forecast table structure';\n    break;\n\n  case '/summary':\n    analysisType = 'executive_summary';\n    const summaryContext = queryArgs || 'monthly financial performance review';\n    userMessage = 'Create a comprehensive Executive Summary Template for ' + summaryContext + '. Use plain text only, no markdown symbols.\\n\\nInclude:\\n- Structure guide with word counts per section\\n- Financial Highlights section with placeholders\\n- Performance narrative guidelines\\n- Risk and Opportunities section\\n- Forward Outlook section\\n- Complete fill-in template with all placeholders\\n- A fully populated example with realistic SaaS numbers';\n    break;\n\n  case '/questions':\n    analysisType = 'strategic_questions';\n    userMessage = 'Provide the complete Strategic Investigation Questionnaire for FP&A variance analysis. Use plain text only, no markdown symbols.\\n\\nInclude questions for:\\n- Revenue variance (10 questions for Sales leaders)\\n- COGS and gross margin (10 questions for Finance/Ops)\\n- Operating expenses (8 questions for cost centre owners)\\n- Operational efficiency (8 questions for Operations)\\n- Strategic and macro factors (6 questions for C-Suite)\\n- Forecast accuracy review (6 questions for FP&A team)\\n- Interview framework and documentation template';\n    break;\n\n  case '/schema':\n    analysisType = 'data_schema';\n    userMessage = 'Design a complete Analysis-Ready Data Schema for an FP&A function. Use plain text only, no markdown symbols.\\n\\nInclude:\\n- Budget, Actuals, Variance, and Forecast table schemas with all fields and data types\\n- Dimensional model: Time, Entity, Department, Account, Scenario dimensions\\n- Chart of Accounts hierarchy\\n- SQL CREATE TABLE statements with indexes\\n- 5 ready-to-use SQL queries for BVA analysis\\n- Data quality and governance rules\\n- Excel/Google Sheets adaptation guide';\n    break;\n\n  default:\n    analysisType = 'general_fpa_query';\n    if (messageText.length < 4) {\n      isStatic = true;\n      staticResponse = 'I did not catch that ' + firstName + '.\\n\\nTry:\\n- /help to see all commands\\n- /start for an overview\\n- Or type any financial question directly\\n\\nExample: How do I analyse a 20% revenue shortfall?';\n    } else {\n      userMessage = 'Question from ' + firstName + ': ' + messageText + '\\n\\nPlease provide a thorough FP&A perspective using plain text only, no markdown symbols. Structure your response with these sections:\\n1. Direct Answer\\n2. Key Concepts and Definitions\\n3. Formulas and Calculations with examples\\n4. Step-by-Step Guidance\\n5. Industry Best Practices\\n6. Relevant KPIs and Metrics\\n7. Common Pitfalls\\n8. Recommended Next Steps';\n    }\n    break;\n}\n\nreturn [{\n  json: {\n    chatId,\n    firstName,\n    command,\n    messageText,\n    analysisType,\n    isStatic,\n    staticResponse,\n    systemPrompt: MASTER_SYSTEM_PROMPT,\n    userMessage\n  }\n}];"
+      },
+      "id": "a1b2c3d4-0004-0004-0004-a1b2c3d40004",
+      "name": "Build FPA Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [600, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-001",
+              "leftValue": "={{ $json.isStatic }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0005-0005-0005-a1b2c3d40005",
+      "name": "Is Static Response",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [820, 300]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.staticResponse }}",
+        "additionalFields": {}
+      },
+      "id": "a1b2c3d4-0006-0006-0006-a1b2c3d40006",
+      "name": "Send Static Response",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1040, 160],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_TELEGRAM_CRED_ID",
+          "name": "Telegram Bot API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"gpt-4o\",\n  \"max_tokens\": 4096,\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": {{ JSON.stringify($json.systemPrompt) }}\n    },\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify($json.userMessage) }}\n    }\n  ]\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "a1b2c3d4-0007-0007-0007-a1b2c3d40007",
+      "name": "Call OpenAI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1040, 440],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_YOUR_OPENAI_CRED_ID",
+          "name": "OpenAI API Key"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// Split and Format Message — plain text, no markdown\n// ============================================================\n\nconst MAX_LEN = 3900;\n\n// Always get chatId directly from Build FPA Prompt node\nconst chatId = $('Build FPA Prompt').first().json.chatId;\n\n// Handle both raw OpenAI response and pre-parsed response\nconst inputJson = $input.first().json;\nconst rawText = inputJson.choices?.[0]?.message?.content\n             || inputJson.aiResponse\n             || 'No response available. Please try again.';\n\n// Strip ALL markdown and special characters that break Telegram\nfunction cleanText(text) {\n  return text\n    .replace(/\\*\\*(.*?)\\*\\*/gs, '$1')\n    .replace(/\\*(.*?)\\*/gs, '$1')\n    .replace(/__(.*?)__/gs, '$1')\n    .replace(/_(.*?)_/gs, '$1')\n    .replace(/`{1,3}([^`]*)`{1,3}/gs, '$1')\n    .replace(/#{1,6}\\s+/gm, '')\n    .replace(/\\[([^\\]]+)\\]\\([^)]+\\)/g, '$1')\n    .replace(/^>\\s+/gm, '')\n    .replace(/\\\\/g, '')\n    .replace(/&amp;/g, 'and')\n    .replace(/&/g, 'and')\n    .replace(/\\n{3,}/g, '\\n\\n')\n    .trim();\n}\n\n// Split at paragraph boundaries\nfunction smartSplit(text, maxLen) {\n  if (text.length <= maxLen) return [text];\n  const chunks = [];\n  const parts = text.split('\\n\\n');\n  let current = '';\n  for (const part of parts) {\n    const next = current ? current + '\\n\\n' + part : part;\n    if (next.length <= maxLen) {\n      current = next;\n    } else {\n      if (current) chunks.push(current);\n      current = part.length > maxLen ? part.substring(0, maxLen) : part;\n    }\n  }\n  if (current) chunks.push(current);\n  return chunks.filter(c => c.trim().length > 0);\n}\n\nconst clean  = cleanText(rawText);\nconst chunks = smartSplit(clean, MAX_LEN);\nconst total  = chunks.length;\n\nreturn chunks.map((chunk, i) => ({\n  json: {\n    chatId,\n    messageChunk: total > 1 ? '(' + (i + 1) + '/' + total + ')\\n\\n' + chunk : chunk,\n    chunkIndex:   i,\n    totalChunks:  total,\n    isLastChunk:  i === total - 1\n  }\n}));"
+      },
+      "id": "a1b2c3d4-0009-0009-0009-a1b2c3d40009",
+      "name": "Split and Format Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1260, 440]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Build FPA Prompt').first().json.chatId }}",
+        "text": "={{ $json.messageChunk }}",
+        "additionalFields": {}
+      },
+      "id": "a1b2c3d4-0010-0010-0010-a1b2c3d40010",
+      "name": "Send AI Response",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1480, 440],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_TELEGRAM_CRED_ID",
+          "name": "Telegram Bot API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Build FPA Prompt').first().json.chatId }}",
+        "text": "Sorry, I encountered an error processing your request.\n\nPlease try again, or use one of these commands:\n- /help - See all available commands\n- /start - Restart the bot\n\nIf the problem continues, try rephrasing your question.",
+        "additionalFields": {}
+      },
+      "id": "a1b2c3d4-0011-0011-0011-a1b2c3d40011",
+      "name": "Send Error Message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1260, 620],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_TELEGRAM_CRED_ID",
+          "name": "Telegram Bot API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Extract Message Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Message Data": {
+      "main": [
+        [
+          {
+            "node": "Build FPA Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build FPA Prompt": {
+      "main": [
+        [
+          {
+            "node": "Is Static Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Static Response": {
+      "main": [
+        [
+          {
+            "node": "Send Static Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call OpenAI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call OpenAI": {
+      "main": [
+        [
+          {
+            "node": "Split and Format Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Error Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split and Format Message": {
+      "main": [
+        [
+          {
+            "node": "Send AI Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "fpa-financial-assistant-bot",
+  "tags": []
+}
